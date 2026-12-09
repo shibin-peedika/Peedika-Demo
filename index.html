@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Peedika voice bill prototype</title>
+<meta name="claude:search" content="Interactive prototype where a shopkeeper speaks or types an order in Malayalam, Manglish or English and gets a bill built from an editable price list. Has a bakery list and a grocery list. Looks like a simple point-of-sale billing screen for a phone, with a WhatsApp share button.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Noto+Sans+Malayalam:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f7f2;--card:#fff;--ink:#14231b;--mute:#5d6b62;--leaf:#1f6b4a;--leaf-ink:#fff;--gold:#f2b531;--line:#d6ded3;--warn:#a8650a;--warnbg:#fff3dc;--bad:#a3281f;--badbg:#fde8e5;--ok:#1f6b4a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a14;--card:#17261d;--ink:#e8f0ea;--mute:#9db0a3;--leaf:#5fc796;--leaf-ink:#08140e;--line:#2b3d31;--warn:#f2b531;--warnbg:#3a2f12;--bad:#ff9d93;--badbg:#3c1a17;--ok:#5fc796;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a14;--card:#17261d;--ink:#e8f0ea;--mute:#9db0a3;--leaf:#5fc796;--leaf-ink:#08140e;--line:#2b3d31;--warn:#f2b531;--warnbg:#3a2f12;--bad:#ff9d93;--badbg:#3c1a17;--ok:#5fc796;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Malayalam",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+h1,h2{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;margin:0}
+h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:18px;font-weight:600}
+.sub{color:var(--mute);margin:2px 0 14px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);padding:4px;border-radius:12px}
+.seg button{border:0;border-radius:9px;padding:10px;font:inherit;font-weight:600;background:transparent;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+button{cursor:pointer;font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mic{width:64px;height:64px;border-radius:50%;border:0;background:var(--leaf);color:var(--leaf-ink);font-size:26px;flex:none}
+.mic.on{background:var(--gold);color:#14231b;animation:p 1s infinite}
+@keyframes p{50%{box-shadow:0 0 0 10px rgba(242,181,49,.3)}}
+@media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:var(--bg);color:var(--ink);resize:vertical}
+select,input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink);min-width:0}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px}
+.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:600;background:var(--leaf);color:var(--leaf-ink)}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.line{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.line:first-child{border-top:0}
+.line input{width:64px}
+.line .nm{display:flex;flex-direction:column;gap:4px}
+.heard{font-size:13px;color:var(--mute)}
+.tag{font-size:13px;border-radius:6px;padding:2px 8px;display:inline-block}
+.tag.check{background:var(--warnbg);color:var(--warn)}
+.tag.none{background:var(--badbg);color:var(--bad)}
+.amt{font-weight:600;text-align:right;white-space:nowrap}
+.x{border:0;background:transparent;color:var(--mute);font-size:18px;padding:4px 8px}
+.total{display:flex;justify-content:space-between;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:24px;font-weight:800;border-top:2px solid var(--ink);padding-top:10px;margin-top:6px}
+.note{font-size:13px;color:var(--mute)}
+.msg{font-size:14px;color:var(--warn);background:var(--warnbg);padding:8px 10px;border-radius:8px;margin-top:8px}
+.bill{border:2px dashed var(--line);border-radius:12px;padding:14px;font-variant-numeric:tabular-nums}
+.bill .r{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl td{padding:4px 0;border-top:1px solid var(--line)}
+.tbl input{width:78px;text-align:right}
+details summary{font-weight:600;cursor:pointer}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Peedika bill</h1>
+<p class="sub">Say the order. Check the bill. Prices come only from your price list.</p>
+<div class="seg" role="group" aria-label="Shop type">
+<button id="s-bakery" aria-pressed="true">Bakery</button>
+<button id="s-grocery" aria-pressed="false">Grocery</button>
+</div>
+
+<section class="card">
+<h2>Order</h2>
+<div class="row" style="margin:10px 0">
+<button class="mic" id="mic" aria-label="Start speaking">🎤</button>
+<div style="flex:1;min-width:140px"><label class="note" for="lang">Speaking language</label><br>
+<select id="lang" style="width:100%"><option value="ml-IN">Malayalam</option><option value="en-IN">English (India)</option></select></div>
+</div>
+<div id="micmsg" class="msg hide"></div>
+<label class="note" for="txt">What was heard (you can edit this and press Make bill)</label>
+<textarea id="txt" placeholder="1 kg nendra pazham and 2 kg sharkkara"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn" id="go">Make bill</button><button class="btn alt" id="clr">Clear</button></div>
+<p class="note" style="margin-bottom:4px">Tap to try an order:</p>
+<div class="row" id="ex"></div>
+</section>
+
+<section class="card" id="chk">
+<h2>Check the bill</h2>
+<div id="lines"><p class="note">No items yet. Speak, type, or tap an example.</p></div>
+<div id="warn"></div>
+<div class="total"><span>Total</span><span id="tot">₹0</span></div>
+<div class="row" style="margin-top:12px"><button class="btn" id="ok" disabled>Confirm and create bill</button></div>
+</section>
+
+<section class="card hide" id="rcpt">
+<h2>Bill</h2>
+<div class="bill" id="billbox"></div>
+<div class="row" style="margin-top:12px">
+<input id="ph" inputmode="numeric" maxlength="10" placeholder="Customer mobile (10 digits)" aria-label="Customer mobile number" style="flex:1;min-width:150px">
+<a class="btn" id="wa" href="#" target="_blank" rel="noopener" style="text-decoration:none">Send on WhatsApp</a>
+</div>
+<div class="row" style="margin-top:8px"><button class="btn alt" id="cp">Copy bill text</button><span class="note" id="cpm"></span></div>
+</section>
+
+<section class="card">
+<details>
+<summary id="plh">Price list</summary>
+<p class="note">Change a price and the next bill uses it. The speech part never sets a price.</p>
+<table class="tbl" id="pl"></table>
+</details>
+</section>
+<p class="note">Prototype for customer interviews. Speech support depends on your browser; if the microphone is blocked, type the order instead.</p>
+</main>
+<script>
+(function(){
+var DATA={
+bakery:{name:"Bakery",items:[
+{id:"b1",n:"Chicken puff",u:"pc",p:20,a:["chicken puff","chicken puffs","chiken puff","ചിക്കൻ പഫ്സ്","ചിക്കൻ പഫ്"]},
+{id:"b2",n:"Veg puff",u:"pc",p:15,a:["veg puff","vegetable puff","veg puffs","വെജ് പഫ്സ്","വെജ് പഫ്"]},
+{id:"b3",n:"Egg puff",u:"pc",p:18,a:["egg puff","mutta puff","മുട്ട പഫ്സ്","എഗ്ഗ് പഫ്"]},
+{id:"b4",n:"Tea cake",u:"pc",p:10,a:["tea cake","teacake","ടീ കേക്ക്"]},
+{id:"b5",n:"Cream bun",u:"pc",p:15,a:["cream bun","creambun","ക്രീം ബൺ"]},
+{id:"b6",n:"Bun",u:"pc",p:12,a:["bun","ബൺ"]},
+{id:"b7",n:"Bread",u:"pc",p:40,a:["bread","loaf","ബ്രഡ്","ബ്രെഡ്"]},
+{id:"b8",n:"Rusk",u:"pkt",p:30,a:["rusk","rask","റസ്ക്"]},
+{id:"b9",n:"Plum cake",u:"kg",p:380,a:["plum cake","plumcake","പ്ലം കേക്ക്"]},
+{id:"b10",n:"Banana fritter",u:"pc",p:12,a:["pazham pori","pazhampori","banana fry","പഴംപൊരി","പഴം പൊരി"]}]},
+grocery:{name:"Grocery",items:[
+{id:"g1",n:"Nendran banana",u:"kg",p:70,a:["nendran pazham","nendra pazham","nendran","nendrapazham","ഏത്തപ്പഴം","നേന്ത്രപ്പഴം","നേന്ത്രപഴം"]},
+{id:"g2",n:"Jaggery",u:"kg",p:90,a:["bellam","sharkkara","sarkkara","jaggery","ശർക്കര"]},
+{id:"g3",n:"Basmati rice",u:"kg",p:140,a:["basmati rice","basmati","ബസ്മതി അരി","ബസ്മതി"]},
+{id:"g4",n:"Matta rice",u:"kg",p:58,a:["matta rice","matta ari","matta","മട്ട അരി","മട്ട"]},
+{id:"g5",n:"Sugar",u:"kg",p:44,a:["sugar","panchasara","പഞ്ചസാര"]},
+{id:"g6",n:"Coconut oil",u:"L",p:260,a:["coconut oil","velichenna","velichenna oil","വെളിച്ചെണ്ണ"]},
+{id:"g7",n:"Toor dal",u:"kg",p:160,a:["toor dal","thuvara","tuvar dal","പരിപ്പ്","തുവര"]},
+{id:"g8",n:"Coconut",u:"pc",p:38,a:["coconut","thenga","തേങ്ങ"]},
+{id:"g9",n:"Egg",u:"pc",p:7,a:["egg","eggs","mutta","മുട്ട"]},
+{id:"g10",n:"Tea powder",u:"kg",p:420,a:["tea powder","chaya podi","tea","ചായപ്പൊടി","ചായ പൊടി"]}]}};
+var EX={bakery:["innu 20 chicken puff, 15 veg puff, 10 tea cake","randu bread and 3 cream bun and 1 kg plum cake","ഒരു ഡസൻ പഴംപൊരി"],
+grocery:["1 kg Nendra pazham and 2 kg bellam and 1 kg basmati rice","aaru dozen mutta and 2 litre velichenna","ഒരു കിലോ പഞ്ചസാര, രണ്ട് കിലോ മട്ട അരി"]};
+var NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,half:.5,onnu:1,oru:1,randu:2,rand:2,moonu:3,moonnu:3,munnu:3,naalu:4,anchu:5,anju:5,aaru:6,ezhu:7,ettu:8,ombathu:9,pathu:10,ara:.5,ardham:.5,irupathu:20,pathinanchu:15,"ഒന്ന്":1,"ഒരു":1,"രണ്ട്":2,"മൂന്ന്":3,"നാല്":4,"അഞ്ച്":5,"ആറ്":6,"ഏഴ്":7,"എട്ട്":8,"ഒമ്പത്":9,"പത്ത്":10,"അര":.5,"ഇരുപത്":20,"പതിനഞ്ച്":15};
+var UN={kg:"kg",kilo:"kg",kilos:"kg","കിലോ":"kg",g:"g",gm:"g",gram:"g",grams:"g","ഗ്രാം":"g",l:"L",litre:"L",liter:"L",litres:"L","ലിറ്റർ":"L",ml:"ml",dozen:"dozen","ഡസൻ":"dozen",pc:"pc",pcs:"pc",piece:"pc",pieces:"pc",nos:"pc","എണ്ണം":"pc",pkt:"pkt",packet:"pkt",packets:"pkt","പാക്കറ്റ്":"pkt"};
+var FIL={and:1,n:1,also:1,then:1,please:1,innu:1,pinne:1,venam:1,tharu:1,vittu:1,um:1,of:1,"ഇന്ന്":1,"പിന്നെ":1,"വേണം":1,"തരൂ":1,"വിറ്റു":1,"ഉം":1,"&":1};
+var CONV={kg:{kg:1,g:.001},L:{L:1,ml:.001},pc:{pc:1,dozen:12},pkt:{pkt:1}};
+var S={shop:"bakery",lines:[],prices:{},id:0,lastTotal:0};
+Object.keys(DATA).forEach(function(k){DATA[k].items.forEach(function(i){S.prices[i.id]=i.p})});
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function inr(paise){var v=paise/100;return"₹"+v.toLocaleString("en-IN",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})}
+function items(){return DATA[S.shop].items}
+function item(id){return items().filter(function(i){return i.id===id})[0]}
+function norm(s){return s.toLowerCase().replace(/[^a-z\u0D00-\u0D7F]/g,"").replace(/([a-z])\1+/g,"$1")}
+function lev(a,b){var m=a.length,n=b.length,d=[],i,j;for(i=0;i<=m;i++){d[i]=[i]}for(j=1;j<=n;j++){d[0][j]=j}
+for(i=1;i<=m;i++)for(j=1;j<=n;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1))}return d[m][n]}
+function match(text){var t=norm(text),best={id:null,s:0};if(!t)return best;
+items().forEach(function(it){it.a.forEach(function(al){var a=norm(al),s=1-lev(t,a)/Math.max(t.length,a.length);
+if(a.length>=4&&(t.indexOf(a)>-1||a.indexOf(t)>-1)&&t.length>=4)s=Math.max(s,.85);if(s>best.s)best={id:it.id,s:s}})});return best}
+function parse(text){var tk=(text.toLowerCase().match(/[\u0D00-\u0D7F\u200c\u200d]+|[a-z0-9]+(?:\.[0-9]+)?|&/g)||[]),out=[],cur=null,i,w;
+function num(w){if(/^[0-9.]+$/.test(w))return parseFloat(w);return NUM.hasOwnProperty(w)?NUM[w]:null}
+for(i=0;i<tk.length;i++){w=tk[i];var q=num(w);
+if(q!==null&&!(cur&&cur.words.length===0&&cur.unit===null&&cur.num===false&&false)){
+if(cur&&cur.words.length===0&&cur.unit===null){cur.qty=cur.qty+q;continue}
+cur={qty:q,unit:null,words:[]};out.push(cur);continue}
+if(!cur){continue}
+if(cur.words.length===0&&cur.unit===null&&UN[w]){cur.unit=UN[w];continue}
+if(FIL[w])continue;
+if(cur.words.length===0&&UN[w]&&!cur.unit){cur.unit=UN[w];continue}
+cur.words.push(w)}
+return out.map(function(c){var h=c.words.join(" "),m=match(h);return{id:++S.id,qty:c.qty,unit:c.unit,heard:h,item:m.s>=.5?m.id:null,st:m.s>=.78?"ok":m.s>=.5?"check":"none"}})}
+function calc(l){var it=l.item?item(l.item):null;if(!it)return{paise:0,bad:"pick"};var u=l.unit||it.u,f=CONV[it.u]&&CONV[it.u][u];
+if(!f)return{paise:0,bad:"Sold per "+it.u+", not "+u};return{paise:Math.round(S.prices[it.id]*100*l.qty*f),bad:null,unit:u}}
+function render(){var h="",tot=0,problems=0;
+if(!S.lines.length)h='<p class="note">No items yet. Speak, type, or tap an example.</p>';
+S.lines.forEach(function(l){var c=calc(l),it=l.item?item(l.item):null;if(c.bad)problems++;else tot+=c.paise;
+var opts='<option value="">Choose item</option>'+items().map(function(i){return'<option value="'+i.id+'"'+(i.id===l.item?" selected":"")+">"+esc(i.n)+" ("+inr(S.prices[i.id]*100)+"/"+i.u+")</option>"}).join("");
+h+='<div class="line" data-id="'+l.id+'"><input type="number" min="0" step="any" value="'+l.qty+'" data-f="qty" aria-label="Quantity"><div class="nm"><select data-f="item" aria-label="Item">'+opts+'</select><span class="heard">'+(l.unit?esc(l.qty+" "+l.unit):esc(String(l.qty)))+' · heard “'+esc(l.heard||"…")+'”</span>'+
+(l.st==="check"?'<span class="tag check">Check this item</span>':"")+(!l.item?'<span class="tag none">Not found: pick the item</span>':"")+(c.bad&&c.bad!=="pick"?'<span class="tag none">'+esc(c.bad)+"</span>":"")+
+'</div><div><div class="amt">'+(c.bad?"–":inr(c.paise))+'</div><button class="x" data-del="1" aria-label="Remove line">✕</button></div></div>'});
+$("lines").innerHTML=h;$("tot").textContent=inr(tot);S.lastTotal=tot;
+$("warn").innerHTML=problems?'<div class="msg">'+problems+" line"+(problems>1?"s need":" needs")+" a fix before the bill can be created.</div>":"";
+$("ok").disabled=!S.lines.length||problems>0;$("rcpt").classList.add("hide")}
+function make(){S.lines=parse($("txt").value);render()}
+function billText(){var d=new Date(),t="*"+(S.shop==="bakery"?"Bakery":"Grocery")+" bill* – "+d.toLocaleDateString("en-IN")+"\n";
+S.lines.forEach(function(l){var c=calc(l);t+=item(l.item).n+" "+l.qty+" "+c.unit+" = "+inr(c.paise)+"\n"});return t+"*Total: "+inr(S.lastTotal)+"*\nThank you!"}
+function confirmBill(){var d=new Date(),h='<div class="r"><strong>'+DATA[S.shop].name+' bill</strong><span>'+d.toLocaleDateString("en-IN")+"</span></div>";
+S.lines.forEach(function(l){var c=calc(l);h+='<div class="r"><span>'+esc(item(l.item).n)+" · "+l.qty+" "+c.unit+" × "+inr(S.prices[l.item]*100)+"/"+item(l.item).u+'</span><span>'+inr(c.paise)+"</span></div>"});
+h+='<div class="r" style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px"><strong>Total</strong><strong>'+inr(S.lastTotal)+"</strong></div>";
+$("billbox").innerHTML=h;$("rcpt").classList.remove("hide");$("rcpt").scrollIntoView({behavior:"smooth"});wa()}
+function wa(){var p=$("ph").value.replace(/\D/g,"");$("wa").href=(p.length===10?"https://wa.me/91"+p:"https://wa.me/")+"?text="+encodeURIComponent(billText())}
+function shop(k){S.shop=k;S.lines=[];$("txt").value="";$("s-bakery").setAttribute("aria-pressed",k==="bakery");$("s-grocery").setAttribute("aria-pressed",k==="grocery");
+$("ex").innerHTML=EX[k].map(function(e,i){return'<button class="chip" data-ex="'+i+'">'+esc(e)+"</button>"}).join("");
+$("plh").textContent=DATA[k].name+" price list";
+$("pl").innerHTML=items().map(function(i){return"<tr><td>"+esc(i.n)+'</td><td class="note">per '+i.u+'</td><td style="text-align:right"><input type="number" min="0" step="any" value="'+S.prices[i.id]+'" data-pid="'+i.id+'" aria-label="Price of '+esc(i.n)+'"></td></tr>'}).join("");render()}
+$("s-bakery").onclick=function(){shop("bakery")};$("s-grocery").onclick=function(){shop("grocery")};
+$("go").onclick=make;$("clr").onclick=function(){$("txt").value="";S.lines=[];render()};$("ok").onclick=confirmBill;
+$("ph").oninput=wa;
+$("ex").onclick=function(e){var i=e.target.getAttribute("data-ex");if(i!==null){$("txt").value=EX[S.shop][i];make()}};
+$("lines").addEventListener("input",function(e){var r=e.target.closest(".line");if(!r)return;var l=S.lines.filter(function(x){return x.id==r.getAttribute("data-id")})[0];
+if(e.target.getAttribute("data-f")==="qty"){l.qty=parseFloat(e.target.value)||0;var tot=0,bad=0;S.lines.forEach(function(x){var c=calc(x);c.bad?bad++:tot+=c.paise});S.lastTotal=tot;$("tot").textContent=inr(tot)}});
+$("lines").addEventListener("change",function(e){var r=e.target.closest(".line");if(!r)return;var l=S.lines.filter(function(x){return x.id==r.getAttribute("data-id")})[0];
+if(e.target.getAttribute("data-f")==="item"){l.item=e.target.value||null;l.st="ok"}render()});
+$("lines").addEventListener("click",function(e){if(e.target.getAttribute("data-del")){var id=e.target.closest(".line").getAttribute("data-id");S.lines=S.lines.filter(function(x){return x.id!=id});render()}});
+$("pl").addEventListener("input",function(e){var id=e.target.getAttribute("data-pid");if(id){S.prices[id]=parseFloat(e.target.value)||0;render()}});
+$("cp").onclick=function(){try{navigator.clipboard.writeText(billText()).then(function(){$("cpm").textContent="Copied"},function(){$("cpm").textContent="Copy not allowed here"})}catch(x){$("cpm").textContent="Copy not allowed here"}};
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,on=false;
+function micmsg(t){var m=$("micmsg");m.textContent=t;m.classList.toggle("hide",!t)}
+$("mic").onclick=function(){if(!SR){micmsg("This browser has no speech recognition. Type the order instead, or open this page in Chrome on Android.");return}
+if(on){rec.stop();return}
+rec=new SR();rec.lang=$("lang").value;rec.interimResults=true;rec.continuous=false;micmsg("");
+rec.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+" ";$("txt").value=t.trim()};
+rec.onerror=function(e){micmsg(e.error==="not-allowed"||e.error==="service-not-allowed"?"Microphone is blocked here. Allow it in the browser, or type the order.":"Could not hear that ("+e.error+"). Try again or type it.")};
+rec.onend=function(){on=false;$("mic").classList.remove("on");$("mic").setAttribute("aria-label","Start speaking");if($("txt").value.trim())make()};
+try{rec.start();on=true;$("mic").classList.add("on");$("mic").setAttribute("aria-label","Stop")}catch(x){micmsg("Could not start the microphone.")}};
+shop("bakery");
+})();
+</script>
+</body>
+</html>
