@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Peedika voice bill prototype</title>
+<title>Peedika pilot</title>
 <meta name="claude:search" content="Interactive prototype where a shopkeeper speaks or types an order in Malayalam, Manglish or English and gets a bill built from an editable price list. Has a bakery list and a grocery list. Looks like a simple point-of-sale billing screen for a phone, with a WhatsApp share button.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Noto+Sans+Malayalam:wght@400;600&display=swap" rel="stylesheet">
@@ -56,28 +56,60 @@ select,input{font:inherit;border:1px solid var(--line);border-radius:8px;padding
 .tbl input{width:78px;text-align:right}
 details summary{font-weight:600;cursor:pointer}
 .hide{display:none}
+#login input{width:100%;margin:2px 0 10px}#login label{font-size:14px;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;color:var(--mute)}
+.tile b{display:block;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:20px;color:var(--ink)}
+.li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px;align-items:center}
+h3{font-size:16px;margin:14px 0 4px;font-family:"Bricolage Grotesque",system-ui,sans-serif}
 </style>
 </head>
 <body>
 <main>
-<h1>Peedika bill</h1>
+<div id="login" class="hide">
+<h1>Peedika</h1><p class="sub">Every Business. One Ecosystem.</p>
+<section class="card" id="lg-new"><h2>Set up your shop</h2>
+<label for="lg-shop">Shop name</label><input id="lg-shop" autocomplete="off">
+<label for="lg-mob">Mobile number</label><input id="lg-mob" inputmode="numeric" maxlength="10">
+<label for="lg-pin">Choose a 4-digit PIN</label><input id="lg-pin" type="password" inputmode="numeric" maxlength="4">
+<button class="btn" id="lg-create" style="width:100%">Create and continue</button></section>
+<section class="card hide" id="lg-in"><h2>Welcome back</h2><p class="note" id="lg-who"></p>
+<label for="lg-pin2">PIN</label><input id="lg-pin2" type="password" inputmode="numeric" maxlength="4">
+<button class="btn" id="lg-signin" style="width:100%">Sign in</button></section>
+<div id="lg-err" class="msg hide"></div>
+<p class="note">Demo sign-in. The PIN and all data stay on this phone only. Real login with OTP and cloud sync comes with the full app.</p>
+<button class="x" id="lg-reset" style="font-size:13px;text-decoration:underline">Forgot PIN? Reset this phone</button>
+</div>
+<div id="app" class="hide">
+<div class="row" style="justify-content:space-between"><h1>Peedika</h1><button class="btn alt" id="lo" style="padding:8px 12px">Sign out</button></div>
 <p class="sub">Say the order. Check the bill. Prices come only from your price list.</p>
+<input id="sn" placeholder="Shop name (printed on bills)" aria-label="Shop name" style="width:100%;margin-bottom:10px">
 <div class="seg" role="group" aria-label="Shop type">
 <button id="s-bakery" aria-pressed="true">Bakery</button>
 <button id="s-grocery" aria-pressed="false">Grocery</button>
 </div>
 
+<div class="seg" id="tabs" style="margin-top:8px;grid-template-columns:repeat(3,1fr)"><button id="t-home" aria-pressed="true">Home</button><button id="t-bill" aria-pressed="false">Bill</button><button id="t-today" aria-pressed="false">Reports</button></div>
+<div id="v-home">
+<section class="card"><h2 id="hi">Hello</h2>
+<div class="row" style="margin-top:8px"><button class="btn" id="hl">🎤 Start listening</button><button class="btn alt" id="hb">New bill</button></div></section>
+<section class="card"><div class="tiles" id="ht"></div></section>
+<section class="card"><h2>Needs attention</h2><div id="ha" style="margin-top:6px"></div><p class="note">Simple rules for now, to be tuned with shop owners.</p></section>
+<section class="card"><h2>Money still to collect</h2><div id="hd2" style="margin-top:6px"></div></section>
+</div>
+<div id="v-bill" class="hide">
 <section class="card">
-<h2>Order</h2>
+<h2>Listen or type the order</h2>
 <div class="row" style="margin:10px 0">
 <button class="mic" id="mic" aria-label="Start speaking">🎤</button>
 <div style="flex:1;min-width:140px"><label class="note" for="lang">Speaking language</label><br>
 <select id="lang" style="width:100%"><option value="ml-IN">Malayalam</option><option value="en-IN">English (India)</option></select></div>
 </div>
 <div id="micmsg" class="msg hide"></div>
+<pre id="diag" class="note" style="white-space:pre-wrap;margin:6px 0"></pre>
+<div class="note" id="mst">Tap the mic and speak. The bill fills in as you talk.</div>
 <label class="note" for="txt">What was heard (you can edit this and press Make bill)</label>
 <textarea id="txt" placeholder="1 kg nendra pazham and 2 kg sharkkara"></textarea>
-<div class="row" style="margin-top:8px"><button class="btn" id="go">Make bill</button><button class="btn alt" id="clr">Clear</button></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="go">Re-read text</button><button class="btn alt" id="clr">Clear</button></div>
 <p class="note" style="margin-bottom:4px">Tap to try an order:</p>
 <div class="row" id="ex"></div>
 </section>
@@ -85,8 +117,10 @@ details summary{font-weight:600;cursor:pointer}
 <section class="card" id="chk">
 <h2>Check the bill</h2>
 <div id="lines"><p class="note">No items yet. Speak, type, or tap an example.</p></div>
+<div class="row" style="margin-top:8px"><select id="addsel" aria-label="Add item" style="flex:1;min-width:150px"></select><button class="btn alt" id="addbtn">Add item</button></div>
 <div id="warn"></div>
 <div class="total"><span>Total</span><span id="tot">₹0</span></div>
+<div class="row" style="margin-top:12px"><select id="pay" aria-label="Payment"><option value="paid">Paid now</option><option value="due">Pay later (due)</option></select><input id="cname" placeholder="Customer name" aria-label="Customer name" style="flex:1;min-width:120px"><input id="cmob" inputmode="numeric" maxlength="10" placeholder="Mobile" aria-label="Customer mobile" style="width:130px"></div>
 <div class="row" style="margin-top:12px"><button class="btn" id="ok" disabled>Confirm and create bill</button></div>
 </section>
 
@@ -107,7 +141,17 @@ details summary{font-weight:600;cursor:pointer}
 <table class="tbl" id="pl"></table>
 </details>
 </section>
-<p class="note">Prototype for customer interviews. Speech support depends on your browser; if the microphone is blocked, type the order instead.</p>
+</div>
+<div id="v-today" class="hide">
+<section class="card"><div class="row" style="justify-content:space-between"><h2>Daily closing</h2><input type="date" id="rd" aria-label="Report date"></div>
+<div class="tiles" id="tiles" style="margin-top:10px"></div>
+<h3>Items sold</h3><div id="sold"></div><h3>Bills</h3><div id="bl"></div></section>
+<section class="card"><h2>Expenses</h2><div class="row" style="margin:8px 0"><select id="ec" aria-label="Category"></select><input id="ea" type="number" min="0" step="any" placeholder="₹ amount" aria-label="Amount" style="width:110px"><input id="en" placeholder="Note" aria-label="Note" style="flex:1;min-width:100px"><button class="btn" id="eadd">Add expense</button></div><div id="el"></div></section>
+<section class="card"><h2>Wastage</h2><p class="note">Unsold or thrown-away items, valued at selling price.</p><div class="row" style="margin-top:8px"><select id="wi" aria-label="Item" style="flex:1;min-width:140px"></select><input id="wq" type="number" min="0" step="any" placeholder="Qty" aria-label="Quantity" style="width:80px"><button class="btn" id="wadd">Add wastage</button></div><div id="wl"></div></section>
+<section class="card"><h2>Your data</h2><p class="note" id="stor">Saved on this phone, in this browser only. Clearing browser data erases it, so download the CSV regularly.</p><div class="row" style="margin-top:8px"><button class="btn alt" id="exp">Download CSV</button><button class="btn alt" id="rst">Erase all data</button></div></section>
+</div>
+<p class="note">Pilot build. Speech support depends on your browser; if the microphone is blocked, type the order instead.</p>
+</div>
 </main>
 <script>
 (function(){
@@ -144,7 +188,7 @@ var S={shop:"bakery",lines:[],prices:{},id:0,lastTotal:0};
 Object.keys(DATA).forEach(function(k){DATA[k].items.forEach(function(i){S.prices[i.id]=i.p})});
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function inr(paise){var v=paise/100;return"₹"+v.toLocaleString("en-IN",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})}
+function inr(paise){var v=Math.abs(paise/100),sg=paise<0?"−":"";return sg+"₹"+v.toLocaleString("en-IN",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})}
 function items(){return DATA[S.shop].items}
 function item(id){return items().filter(function(i){return i.id===id})[0]}
 function norm(s){return s.toLowerCase().replace(/[^a-z\u0D00-\u0D7F]/g,"").replace(/([a-z])\1+/g,"$1")}
@@ -178,13 +222,13 @@ $("lines").innerHTML=h;$("tot").textContent=inr(tot);S.lastTotal=tot;
 $("warn").innerHTML=problems?'<div class="msg">'+problems+" line"+(problems>1?"s need":" needs")+" a fix before the bill can be created.</div>":"";
 $("ok").disabled=!S.lines.length||problems>0;$("rcpt").classList.add("hide")}
 function make(){S.lines=parse($("txt").value);render()}
-function billText(){var d=new Date(),t="*"+(S.shop==="bakery"?"Bakery":"Grocery")+" bill* – "+d.toLocaleDateString("en-IN")+"\n";
-S.lines.forEach(function(l){var c=calc(l);t+=item(l.item).n+" "+l.qty+" "+c.unit+" = "+inr(c.paise)+"\n"});return t+"*Total: "+inr(S.lastTotal)+"*\nThank you!"}
-function confirmBill(){var d=new Date(),h='<div class="r"><strong>'+DATA[S.shop].name+' bill</strong><span>'+d.toLocaleDateString("en-IN")+"</span></div>";
+function billText(){var d=new Date(),t="*"+(D.shopName||(S.shop==="bakery"?"Bakery":"Grocery"))+" bill* – "+d.toLocaleDateString("en-IN")+"\n";
+S.lines.forEach(function(l){var c=calc(l);t+=item(l.item).n+" "+l.qty+" "+c.unit+" = "+inr(c.paise)+"\n"});return t+"*Total: "+inr(S.lastTotal)+"*"+($("pay").value==="due"?"\n(Payment pending)":"")+"\nThank you!"}
+function confirmBill(){if($("pay").value==="due"&&!$("cname").value.trim()){$("warn").innerHTML='<div class="msg">Add the customer name for a bill to be paid later.</div>';return}S.lastText=billText();record();S.lastId=D.bills[D.bills.length-1].id;$("ph").value=$("cmob").value;$("cname").value="";$("cmob").value="";$("pay").value="paid";var d=new Date(),h='<div class="r"><strong>'+esc(D.shopName||DATA[S.shop].name)+' · Bill #'+D.bills.length+'</strong><span>'+d.toLocaleDateString("en-IN")+"</span></div>";
 S.lines.forEach(function(l){var c=calc(l);h+='<div class="r"><span>'+esc(item(l.item).n)+" · "+l.qty+" "+c.unit+" × "+inr(S.prices[l.item]*100)+"/"+item(l.item).u+'</span><span>'+inr(c.paise)+"</span></div>"});
 h+='<div class="r" style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px"><strong>Total</strong><strong>'+inr(S.lastTotal)+"</strong></div>";
-$("billbox").innerHTML=h;$("rcpt").classList.remove("hide");$("rcpt").scrollIntoView({behavior:"smooth"});wa()}
-function wa(){var p=$("ph").value.replace(/\D/g,"");$("wa").href=(p.length===10?"https://wa.me/91"+p:"https://wa.me/")+"?text="+encodeURIComponent(billText())}
+S.lines=[];$("txt").value="";render();$("billbox").innerHTML=h;$("rcpt").classList.remove("hide");$("rcpt").scrollIntoView({behavior:"smooth"});wa()}
+function wa(){var p=$("ph").value.replace(/\D/g,"");$("wa").href=(p.length===10?"https://wa.me/91"+p:"https://wa.me/")+"?text="+encodeURIComponent(S.lastText||"")}
 function shop(k){S.shop=k;S.lines=[];$("txt").value="";$("s-bakery").setAttribute("aria-pressed",k==="bakery");$("s-grocery").setAttribute("aria-pressed",k==="grocery");
 $("ex").innerHTML=EX[k].map(function(e,i){return'<button class="chip" data-ex="'+i+'">'+esc(e)+"</button>"}).join("");
 $("plh").textContent=DATA[k].name+" price list";
@@ -198,18 +242,100 @@ if(e.target.getAttribute("data-f")==="qty"){l.qty=parseFloat(e.target.value)||0;
 $("lines").addEventListener("change",function(e){var r=e.target.closest(".line");if(!r)return;var l=S.lines.filter(function(x){return x.id==r.getAttribute("data-id")})[0];
 if(e.target.getAttribute("data-f")==="item"){l.item=e.target.value||null;l.st="ok"}render()});
 $("lines").addEventListener("click",function(e){if(e.target.getAttribute("data-del")){var id=e.target.closest(".line").getAttribute("data-id");S.lines=S.lines.filter(function(x){return x.id!=id});render()}});
-$("pl").addEventListener("input",function(e){var id=e.target.getAttribute("data-pid");if(id){S.prices[id]=parseFloat(e.target.value)||0;render()}});
-$("cp").onclick=function(){try{navigator.clipboard.writeText(billText()).then(function(){$("cpm").textContent="Copied"},function(){$("cpm").textContent="Copy not allowed here"})}catch(x){$("cpm").textContent="Copy not allowed here"}};
+$("pl").addEventListener("input",function(e){var id=e.target.getAttribute("data-pid");if(id){S.prices[id]=parseFloat(e.target.value)||0;save();render()}});
+$("cp").onclick=function(){try{navigator.clipboard.writeText(S.lastText||"").then(function(){$("cpm").textContent="Copied"},function(){$("cpm").textContent="Copy not allowed here"})}catch(x){$("cpm").textContent="Copy not allowed here"}};
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,on=false;
+var dl=[];function dg(t){dl.push(t);if(dl.length>8)dl.shift();$("diag").textContent="Mic status: "+dl.join(" > ")}
+dg("page loaded; speech API "+(SR?"found":"MISSING")+"; secure "+window.isSecureContext);
 function micmsg(t){var m=$("micmsg");m.textContent=t;m.classList.toggle("hide",!t)}
+var want=false,restarts=0,errd=false;
+function stopUi(){want=false;on=false;$("mic").classList.remove("on");$("mic").setAttribute("aria-label","Start listening");$("mst").textContent="Tap the mic and speak. The bill fills in as you talk."}
+function startRec(){rec=new SR();rec.lang=$("lang").value;rec.continuous=true;rec.interimResults=true;
+rec.onstart=function(){dg("started")};rec.onaudiostart=function(){dg("mic audio on")};rec.onspeechstart=function(){dg("speech heard")};
+rec.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+" ";t=t.trim();$("txt").value=((S.hb||"")+" "+t).trim();S.lines=S.base.concat(parse(t));render()};
+rec.onerror=function(e){errd=true;dg("error: "+e.error);micmsg(e.error==="not-allowed"||e.error==="service-not-allowed"?"Microphone is blocked. Allow it in Chrome's site settings, or type the order.":"Could not hear that ("+e.error+"). Try again or type it.")};
+rec.onend=function(){dg("ended");if(want&&!errd&&restarts<6){restarts++;S.hb=$("txt").value.trim();S.base=S.lines.slice();try{startRec()}catch(x){stopUi()}}else stopUi()};
+rec.start()}
 $("mic").onclick=function(){if(!SR){micmsg("This browser has no speech recognition. Type the order instead, or open this page in Chrome on Android.");return}
-if(on){rec.stop();return}
-rec=new SR();rec.lang=$("lang").value;rec.interimResults=true;rec.continuous=false;micmsg("");
-rec.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+" ";$("txt").value=t.trim()};
-rec.onerror=function(e){micmsg(e.error==="not-allowed"||e.error==="service-not-allowed"?"Microphone is blocked here. Allow it in the browser, or type the order.":"Could not hear that ("+e.error+"). Try again or type it.")};
-rec.onend=function(){on=false;$("mic").classList.remove("on");$("mic").setAttribute("aria-label","Start speaking");if($("txt").value.trim())make()};
-try{rec.start();on=true;$("mic").classList.add("on");$("mic").setAttribute("aria-label","Stop")}catch(x){micmsg("Could not start the microphone.")}};
+if(on){want=false;rec.stop();return}
+micmsg("");errd=false;restarts=0;S.base=S.lines.slice();S.hb=$("txt").value.trim();
+try{want=true;on=true;startRec();$("mic").classList.add("on");$("mic").setAttribute("aria-label","Stop listening");$("mst").textContent="Listening… tap the mic to stop."}catch(x){stopUi();micmsg("Could not start the microphone.")}};
+
+var KEY="peedika-pilot-v1",D={bills:[],exp:[],waste:[],shopName:""};
+function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);D.bills=o.bills||[];D.exp=o.exp||[];D.waste=o.waste||[];D.shopName=o.shopName||"";if(o.prices)for(var k in o.prices)S.prices[k]=o.prices[k]}}catch(x){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({bills:D.bills,exp:D.exp,waste:D.waste,shopName:D.shopName,prices:S.prices}))}catch(x){$("stor").textContent="Could not save on this browser. Download the CSV now."}}
+function record(){var t=Date.now();D.bills.push({id:t,ts:t,shop:S.shop,total:S.lastTotal,cust:$("cname").value.trim(),mob:$("cmob").value.replace(/\D/g,""),due:$("pay").value==="due",settled:null,sent:false,lines:S.lines.map(function(l){var c=calc(l),it=item(l.item);return{n:it.n,q:l.qty,u:c.unit,r:S.prices[it.id],p:c.paise}})});save()}
+function ymd(t){var d=new Date(t);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function tm(t){return new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})}
+function sum(a,f){return a.reduce(function(s,x){return s+f(x)},0)}
+function tile(k,v){return'<div class="tile">'+k+"<b>"+v+"</b></div>"}
+function stamp(){var day=$("rd").value||ymd(Date.now());return day===ymd(Date.now())?Date.now():new Date(day+"T12:00:00").getTime()}
+var ECATS=["Ingredients","Packaging","Wages","Rent","Electricity","Gas","Transport","Other"];
+function xbtn(k,id){return'<button class="x" data-d="'+k+":"+id+'" aria-label="Delete">✕</button>'}
+function today(){var day=$("rd").value;if(!day){day=ymd(Date.now());$("rd").value=day}
+function f(a){return a.filter(function(x){return ymd(x.ts)===day})}
+var b=f(D.bills),e=f(D.exp),w=f(D.waste),sales=sum(b,function(x){return x.total}),ex=sum(e,function(x){return x.p}),ws=sum(w,function(x){return x.p});
+$("tiles").innerHTML=tile("Sales ("+b.length+" bills)",inr(sales))+tile("Expenses",inr(ex))+tile("Net (sales − expenses)",inr(sales-ex))+tile("Wastage at selling price",inr(ws));
+var m={};b.forEach(function(x){x.lines.forEach(function(l){var k=l.n+"|"+l.u;m[k]=m[k]||{n:l.n,u:l.u,q:0,p:0};m[k].q+=l.q;m[k].p+=l.p})});
+var rows=Object.keys(m).map(function(k){return m[k]}).sort(function(a,c){return c.p-a.p});
+$("sold").innerHTML=rows.length?rows.map(function(r){return'<div class="li"><span>'+esc(r.n)+' · '+(Math.round(r.q*100)/100)+" "+r.u+"</span><span>"+inr(r.p)+"</span></div>"}).join(""):'<p class="note">No bills on this date.</p>';
+$("bl").innerHTML=b.length?b.slice().reverse().map(function(x){return'<div class="li"><span>'+tm(x.ts)+" · "+esc(x.lines.map(function(l){return l.n}).join(", "))+(x.due&&!x.settled?" · DUE "+esc(x.cust||""):"")+"</span><span>"+inr(x.total)+xbtn("b",x.id)+"</span></div>"}).join(""):"";
+$("el").innerHTML=e.map(function(x){return'<div class="li"><span>'+esc(x.c)+(x.n?" · "+esc(x.n):"")+"</span><span>"+inr(x.p)+xbtn("e",x.id)+"</span></div>"}).join("");
+$("wl").innerHTML=w.map(function(x){return'<div class="li"><span>'+esc(x.n)+" · "+x.q+" "+x.u+"</span><span>"+inr(x.p)+xbtn("w",x.id)+"</span></div>"}).join("");
+var cur=$("wi").value;$("wi").innerHTML=items().map(function(i){return'<option value="'+i.id+'">'+esc(i.n)+" ("+i.u+")</option>"}).join("");if(cur&&item(cur))$("wi").value=cur}
+function tab(t){["home","bill","today"].forEach(function(v){$("v-"+v).classList.toggle("hide",v!==t);$("t-"+v).setAttribute("aria-pressed",v===t)});if(t==="today")today();if(t==="home")home()}
+$("t-home").onclick=function(){tab("home")};$("t-bill").onclick=function(){tab("bill")};$("t-today").onclick=function(){tab("today")};$("rd").onchange=today;
+$("ec").innerHTML=ECATS.map(function(c){return"<option>"+c+"</option>"}).join("");
+$("eadd").onclick=function(){var a=parseFloat($("ea").value);if(!(a>0))return;var t=stamp();D.exp.push({id:t+Math.random(),ts:t,c:$("ec").value,n:$("en").value.trim(),p:Math.round(a*100)});$("ea").value="";$("en").value="";save();today()};
+$("wadd").onclick=function(){var q=parseFloat($("wq").value),it=item($("wi").value);if(!(q>0)||!it)return;var t=stamp();D.waste.push({id:t+Math.random(),ts:t,n:it.n,q:q,u:it.u,p:Math.round(S.prices[it.id]*100*q)});$("wq").value="";save();today()};
+$("v-today").addEventListener("click",function(e){var d=e.target.getAttribute("data-d");if(!d)return;var k=d.split(":")[0],id=d.slice(2),L={b:"bills",e:"exp",w:"waste"}[k];D[L]=D[L].filter(function(x){return String(x.id)!==id});save();today()});
+function csvc(v){return'"'+String(v).replace(/"/g,'""')+'"'}
+$("exp").onclick=function(){var r=[["date","time","type","shop","item_or_category","qty","unit","rate","amount_rupees","note"]];
+D.bills.forEach(function(x){x.lines.forEach(function(l){r.push([ymd(x.ts),tm(x.ts),"sale",x.shop,l.n,l.q,l.u,l.r,l.p/100,x.due?(x.settled?"due, paid later":"due: "+x.cust):""])})});
+D.exp.forEach(function(x){r.push([ymd(x.ts),tm(x.ts),"expense","",x.c,"","","",x.p/100,x.n])});
+D.waste.forEach(function(x){r.push([ymd(x.ts),tm(x.ts),"wastage","",x.n,x.q,x.u,"",x.p/100,""])});
+var blob=new Blob(["\ufeff"+r.map(function(a){return a.map(csvc).join(",")}).join("\n")],{type:"text/csv"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="peedika-"+ymd(Date.now())+".csv";document.body.appendChild(a);a.click();a.remove()};
+var arm=0;$("rst").onclick=function(){if(!arm){arm=1;$("rst").textContent="Tap again to erase everything";setTimeout(function(){arm=0;$("rst").textContent="Erase all data"},4000);return}
+D.bills=[];D.exp=[];D.waste=[];save();arm=0;$("rst").textContent="Erase all data";today()};
+$("sn").oninput=function(){D.shopName=this.value;save()};
+var _shop=shop;shop=function(k){_shop(k);today();home();$("addsel").innerHTML='<option value="">Add an item…</option>'+items().map(function(i){return'<option value="'+i.id+'">'+esc(i.n)+"</option>"}).join("")};
+$("addbtn").onclick=function(){var v=$("addsel").value;if(!v)return;S.lines.push({id:++S.id,qty:1,unit:null,heard:"",item:v,st:"ok"});$("addsel").value="";render()};
+$("wa").onclick=function(){D.bills.forEach(function(x){if(x.id===S.lastId){x.sent=true}});save()};
+$("hb").onclick=function(){tab("bill")};$("hl").onclick=function(){tab("bill");$("mic").click()};
+$("v-home").addEventListener("click",function(e){var s=e.target.getAttribute("data-s");if(!s)return;D.bills.forEach(function(x){if(String(x.id)===s)x.settled=Date.now()});save();home()});
+function home(){var n=Date.now(),td=ymd(n),yd=ymd(n-864e5);
+function f(a,d){return a.filter(function(x){return ymd(x.ts)===d})}
+function T(x){return x.total}function P(x){return x.p}
+var b=f(D.bills,td),sales=sum(b,T),ys=sum(f(D.bills,yd),T),ex=sum(f(D.exp,td),P),ws=sum(f(D.waste,td),P);
+$("hi").textContent="Hello, "+(D.shopName||"shopkeeper");
+$("ht").innerHTML=tile("Sales today",inr(sales))+tile("Bills today",b.length)+tile("Yesterday's sales",inr(ys))+tile("Expenses today",inr(ex));
+var a=[];
+if(!b.length)a.push("No bills recorded yet today.");
+if(b.length&&!f(D.exp,td).length)a.push("No expenses recorded today, so net profit is not accurate yet.");
+if(sales>0&&ex>sales*.6)a.push("Expenses are "+Math.round(ex*100/sales)+"% of today's sales.");
+if(sales>0&&ws>sales*.05)a.push("Wastage is "+Math.round(ws*100/sales)+"% of today's sales.");
+var np=items().filter(function(i){return!(S.prices[i.id]>0)}).length;if(np)a.push(np+" item(s) have no price in the price list.");
+var m={};b.forEach(function(x){x.lines.forEach(function(l){m[l.n]=(m[l.n]||0)+l.p})});var top=Object.keys(m).sort(function(x,y){return m[y]-m[x]})[0];
+$("ha").innerHTML=(a.length?a.map(function(t){return'<div class="msg" style="margin:6px 0">'+esc(t)+"</div>"}).join(""):'<p class="note">Nothing needs attention right now.</p>')+(top?'<p class="note">Top seller today: '+esc(top)+"</p>":"");
+var dues=D.bills.filter(function(x){return x.due&&!x.settled});
+$("hd2").innerHTML=dues.length?"<p><strong>"+inr(sum(dues,T))+"</strong> from "+dues.length+" bill"+(dues.length>1?"s":"")+"</p>"+dues.map(function(x){var mo=(x.mob||"").length===10?'<a class="btn alt" style="text-decoration:none;padding:6px 10px" target="_blank" rel="noopener" href="https://wa.me/91'+x.mob+"?text="+encodeURIComponent("Hello "+x.cust+", "+inr(x.total)+" is pending at "+(D.shopName||"our shop")+". Thank you.")+'">Remind</a>':"";return'<div class="li"><span>'+esc(x.cust)+" · "+ymd(x.ts)+" · "+inr(x.total)+'</span><span class="row">'+mo+'<button class="btn alt" style="padding:6px 10px" data-s="'+x.id+'">Mark paid</button></span></div>'}).join(""):'<p class="note">Nobody owes you money. Bills marked “Pay later” appear here.</p>'}
+var AK="peedika-account",SK="peedika-session";
+function hash(v){if(window.crypto&&crypto.subtle&&window.TextEncoder){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("peedika:"+v)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return("0"+x.toString(16)).slice(-2)}).join("")})}return Promise.resolve("x"+btoa(v))}
+function acct(){try{return JSON.parse(localStorage.getItem(AK))}catch(x){return null}}
+function lerr(t){$("lg-err").textContent=t;$("lg-err").classList.toggle("hide",!t)}
+function showLogin(){var a=acct();$("login").classList.remove("hide");$("app").classList.add("hide");$("lg-new").classList.toggle("hide",!!a);$("lg-in").classList.toggle("hide",!a);if(a)$("lg-who").textContent=a.shop+" · "+a.mob}
+function enter(){$("login").classList.add("hide");$("app").classList.remove("hide");tab("home")}
+$("lg-create").onclick=function(){var sh=$("lg-shop").value.trim(),mo=$("lg-mob").value.replace(/\D/g,""),pin=$("lg-pin").value;
+if(!sh||mo.length!==10||!/^[0-9]{4}$/.test(pin)){lerr("Enter the shop name, a 10-digit mobile and a 4-digit PIN.");return}
+hash(pin).then(function(h){try{localStorage.setItem(AK,JSON.stringify({shop:sh,mob:mo,h:h}));localStorage.setItem(SK,"1")}catch(x){lerr("Could not save on this browser.");return}
+D.shopName=sh;$("sn").value=sh;save();lerr("");enter()})};
+$("lg-signin").onclick=function(){var a=acct();hash($("lg-pin2").value).then(function(h){if(a&&h===a.h){try{localStorage.setItem(SK,"1")}catch(x){}$("lg-pin2").value="";lerr("");enter()}else lerr("Wrong PIN.")})};
+$("lo").onclick=function(){try{localStorage.removeItem(SK)}catch(x){}showLogin()};
+var rarm=0;$("lg-reset").onclick=function(){if(!rarm){rarm=1;$("lg-reset").textContent="Tap again to erase this phone and start over";return}
+try{localStorage.removeItem(AK);localStorage.removeItem(SK);localStorage.removeItem(KEY)}catch(x){}location.reload()};
+load();$("sn").value=D.shopName;
 shop("bakery");
+if(acct()&&localStorage.getItem(SK)==="1")enter();else showLogin();
 })();
 </script>
 </body>
